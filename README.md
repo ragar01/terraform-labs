@@ -44,6 +44,40 @@ terraform plan
 
 Do not run `terraform apply` here unless you have an AWS account, you understand the cost, and you are ready to run `terraform destroy` right after. Never commit AWS credentials, access keys, or tfvars files with secrets. The .gitignore in this repo blocks state files, plan files, and tfvars files for that reason.
 
+## Reusable VPC module and remote state
+
+The flat `aws-vpc` lab is now also a reusable module with real remote state.
+
+- `modules/vpc` - The same VPC design (two public and two private subnets across two availability zones, internet gateway, public route table with a default route to the gateway), packaged as a module with variables for CIDR blocks, name prefix, DNS settings, and tags. Dev and prod both call it.
+- `bootstrap` - A one-time, local-state-only config that creates the remote state infrastructure: a versioned, encrypted S3 bucket and a DynamoDB table for locking. Run this first, once.
+- `environments/dev` - Calls the VPC module with dev values (10.0.0.0/16) and stores its state in the S3 bucket.
+- `environments/prod` - Same module, prod values (10.1.0.0/16), its own state file in the same bucket.
+
+Run order:
+
+```
+cd bootstrap
+terraform init
+terraform plan
+terraform apply
+```
+
+Copy the bucket name and lock table name from the bootstrap outputs into the backend.tf files under environments/dev and environments/prod, replacing the your-unique-name placeholders. Backend blocks do not accept variables, so those values are literal. Then:
+
+```
+cd environments/dev
+terraform init
+terraform plan
+```
+
+Only apply when you are ready to create real AWS resources that cost real money, and run `terraform destroy` right after if you are only practicing.
+
+Why remote state and locking matter: local state lives on one laptop, so a teammate cannot see it, a lost laptop loses it, and two applies at the same time can overwrite each other and corrupt it. Remote state puts one shared copy in a versioned, encrypted S3 bucket, and the DynamoDB table holds a lock while an apply runs so a second apply waits instead of writing over the first.
+
+Interview one-liner: state lives in a versioned, encrypted S3 bucket so the whole team shares one record of what exists, and DynamoDB holds a lock while an apply runs so two applies can never write the same state at once.
+
+Warning: never commit AWS credentials, access keys, or tfvars files with secrets. The .gitignore blocks state files, plan files, and tfvars files. The backend bucket and table names are placeholders until you fill them in after bootstrap; they are not real resources yet.
+
 ## What I know, honestly
 
 Python and Ansible automation. Terraform workflow and HCL from hands-on labs. No owned production Terraform or CI/CD workflow yet. That is what this repo is for: closing the gap one lab at a time.
