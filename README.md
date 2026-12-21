@@ -6,6 +6,8 @@ A learning repo built while studying Terraform for network and cloud interviews.
 
 - `docker-nginx` - Runs an nginx web server in a Docker container on your own PC. The full Terraform loop: init, plan, apply, change, re-apply, destroy. No cloud account needed.
 - `aws-vpc` - Builds a VPC with two public and two private subnets across two availability zones, plus an internet gateway. Plan only. Do not apply without an AWS account of your own.
+- `localstack-vpc` - Runs the same VPC module against LocalStack, a fake AWS in Docker on your own PC. Full init, plan, apply, and destroy with no AWS account and no cost. See its README.
+- `azure-hub-spoke` - Azure hub and spoke VNets, peering in both directions, route table forcing spoke egress to the hub, and an NSG on the app subnet. Main run is Terraform test with a mock azurerm provider, so no Azure account and no cost. Optional real Azure run is documented with a cost warning. See its README.
 
 ## How to run the Docker lab
 
